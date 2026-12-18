@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify, send_file, session, render_template, send_from_directory
+from werkzeug.utils import safe_join
 from flask_socketio import SocketIO, emit
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -283,15 +284,18 @@ def handle_generate_news_podcast(data):
 def serve_audio(filename):
     """Serve generated audio files"""
     # Check all possible audio paths
-    possible_paths = [
-        os.path.join('data/audio', filename),
-        os.path.join(AUDIO_DIR, filename),
+    audio_dirs = [
+        'data/audio',
+        AUDIO_DIR,
         # Add any additional mounted volume paths here
-        "/app/data/audio/" + filename,
+        '/app/data/audio',
     ]
 
-    for path in possible_paths:
-        if os.path.exists(path):
+    for audio_dir in audio_dirs:
+        # safe_join returns None when filename would escape audio_dir
+        # (e.g. "../" segments or an absolute path).
+        path = safe_join(os.path.abspath(audio_dir), filename)
+        if path is not None and os.path.isfile(path):
             print(f"Serving audio from: {path}")
             return send_file(path)
 
